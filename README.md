@@ -8,6 +8,8 @@ A simple Phaser + TypeScript + Vite traffic-dodger racing game.
 - `ArrowUp`: accelerate
 - `ArrowDown`: brake
 - Any arrow key after a crash: restart
+- Touch devices: use the onscreen steering and pedal buttons
+- Touch devices after a crash: tap any onscreen control to restart
 
 ## Run
 

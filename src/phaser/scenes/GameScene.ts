@@ -6,10 +6,13 @@ import { updateRacingState } from "../../game/simulation/racing";
 import { RacingHud } from "../../ui/hud";
 
 type CursorKeys = Phaser.Types.Input.Keyboard.CursorKeys;
+type TouchControlAction = "left" | "right" | "accelerate" | "brake";
+
+const touchControlActions: TouchControlAction[] = ["left", "right", "accelerate", "brake"];
 
 export class GameScene extends Phaser.Scene {
   private state: RacingState = createRacingState();
-  private cursors!: CursorKeys;
+  private cursors?: CursorKeys;
   private hud!: RacingHud;
   private player!: Phaser.GameObjects.Image;
   private road!: Phaser.GameObjects.TileSprite;
@@ -19,6 +22,14 @@ export class GameScene extends Phaser.Scene {
   private trafficSprites = new Map<number, Phaser.GameObjects.Image>();
   private crashSprite?: Phaser.GameObjects.Image;
   private restartRequested = false;
+  private touchRestartRequested = false;
+  private readonly touchPointers = new Map<number, TouchControlAction>();
+  private readonly touchInput: Record<TouchControlAction, boolean> = {
+    left: false,
+    right: false,
+    accelerate: false,
+    brake: false,
+  };
 
   constructor() {
     super("game");
@@ -30,16 +41,14 @@ export class GameScene extends Phaser.Scene {
 
     const keyboard = this.input.keyboard;
 
-    if (!keyboard) {
-      throw new Error("Keyboard input is unavailable.");
+    if (keyboard) {
+      this.cursors = keyboard.createCursorKeys();
+      keyboard.on("keydown", (event: KeyboardEvent) => {
+        if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
+          this.restartRequested = true;
+        }
+      });
     }
-
-    this.cursors = keyboard.createCursorKeys();
-    keyboard.on("keydown", (event: KeyboardEvent) => {
-      if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
-        this.restartRequested = true;
-      }
-    });
 
     const hudRoot = document.querySelector<HTMLElement>("#hud");
 
@@ -49,6 +58,7 @@ export class GameScene extends Phaser.Scene {
 
     this.hud = new RacingHud(hudRoot);
     this.hud.update(this.state);
+    this.createTouchControls();
   }
 
   update(_time: number, delta: number): void {
@@ -72,17 +82,101 @@ export class GameScene extends Phaser.Scene {
   }
 
   private readInput(): RacingInput {
-    const restart = this.restartRequested;
+    const restart = this.restartRequested || this.touchRestartRequested;
     this.restartRequested = false;
+    this.touchRestartRequested = false;
 
     return {
       ...createEmptyInput(),
-      left: this.cursors.left.isDown,
-      right: this.cursors.right.isDown,
-      accelerate: this.cursors.up.isDown,
-      brake: this.cursors.down.isDown,
+      left: (this.cursors?.left.isDown ?? false) || this.touchInput.left,
+      right: (this.cursors?.right.isDown ?? false) || this.touchInput.right,
+      accelerate: (this.cursors?.up.isDown ?? false) || this.touchInput.accelerate,
+      brake: (this.cursors?.down.isDown ?? false) || this.touchInput.brake,
       restart,
     };
+  }
+
+  private createTouchControls(): void {
+    const frame = document.querySelector<HTMLElement>(".game-frame");
+
+    if (!frame) {
+      throw new Error("Game frame was not found.");
+    }
+
+    frame.querySelector(".touch-controls")?.remove();
+
+    const controls = document.createElement("div");
+    controls.className = "touch-controls";
+    controls.setAttribute("aria-label", "Touch controls");
+    controls.innerHTML = `
+      <div class="touch-controls__cluster touch-controls__cluster--steer">
+        <button class="touch-control" type="button" data-touch-action="left" aria-label="Steer left">
+          <span aria-hidden="true">&larr;</span>
+        </button>
+        <button class="touch-control" type="button" data-touch-action="right" aria-label="Steer right">
+          <span aria-hidden="true">&rarr;</span>
+        </button>
+      </div>
+      <div class="touch-controls__cluster touch-controls__cluster--pedals">
+        <button class="touch-control" type="button" data-touch-action="accelerate" aria-label="Accelerate">
+          <span aria-hidden="true">&uarr;</span>
+        </button>
+        <button class="touch-control" type="button" data-touch-action="brake" aria-label="Brake">
+          <span aria-hidden="true">&darr;</span>
+        </button>
+      </div>
+    `;
+
+    for (const button of controls.querySelectorAll<HTMLButtonElement>("[data-touch-action]")) {
+      const action = toTouchControlAction(button.dataset.touchAction);
+
+      if (!action) {
+        continue;
+      }
+
+      button.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        this.touchPointers.set(event.pointerId, action);
+        this.syncTouchInput();
+
+        if (this.state.crashed) {
+          this.touchRestartRequested = true;
+        }
+
+        try {
+          button.setPointerCapture(event.pointerId);
+        } catch {
+          // Some browsers can lose the pointer before capture is established.
+        }
+      });
+
+      const release = (event: PointerEvent) => {
+        event.preventDefault();
+
+        if (this.touchPointers.get(event.pointerId) === action) {
+          this.touchPointers.delete(event.pointerId);
+          this.syncTouchInput();
+        }
+      };
+
+      button.addEventListener("pointerup", release);
+      button.addEventListener("pointercancel", release);
+      button.addEventListener("lostpointercapture", release);
+      button.addEventListener("click", (event) => event.preventDefault());
+      button.addEventListener("contextmenu", (event) => event.preventDefault());
+    }
+
+    frame.appendChild(controls);
+  }
+
+  private syncTouchInput(): void {
+    for (const action of touchControlActions) {
+      this.touchInput[action] = false;
+    }
+
+    for (const action of this.touchPointers.values()) {
+      this.touchInput[action] = true;
+    }
   }
 
   private createWorld(): void {
@@ -111,7 +205,11 @@ export class GameScene extends Phaser.Scene {
     }
 
     this.player.setPosition(this.state.player.x, this.state.player.y);
-    this.player.setAngle((Number(this.cursors.right.isDown) - Number(this.cursors.left.isDown)) * 6);
+    this.player.setAngle(
+      (Number((this.cursors?.right.isDown ?? false) || this.touchInput.right) -
+        Number((this.cursors?.left.isDown ?? false) || this.touchInput.left)) *
+        6,
+    );
 
     const liveIds = new Set<number>();
 
@@ -249,4 +347,12 @@ export class GameScene extends Phaser.Scene {
     graphics.generateTexture(TextureKey.Explosion, 56, 56);
     graphics.destroy();
   }
+}
+
+function toTouchControlAction(value: string | undefined): TouchControlAction | null {
+  if (value === "left" || value === "right" || value === "accelerate" || value === "brake") {
+    return value;
+  }
+
+  return null;
 }

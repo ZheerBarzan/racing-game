@@ -9,10 +9,11 @@ export class RacingHud {
   }
 
   update(state: RacingState): void {
+    const speedKmh = Math.round((state.speed / 7) * 1.60934);
     const markup = `
       <div class="hud__top">
         ${stat("Score", state.score.toString().padStart(5, "0"))}
-        ${stat("Speed", `${Math.round(state.speed / 7)} mph`)}
+        ${stat("Speed", `${speedKmh} km/h`)}
         ${stat("Best", state.bestScore.toString().padStart(5, "0"))}
       </div>
       <div class="hud__center">
@@ -20,14 +21,14 @@ export class RacingHud {
           state.crashed
             ? `<div class="hud__message">
                 <h1 class="hud__title">Crash!</h1>
-                <p class="hud__subtitle">Press any arrow key to restart</p>
+                <p class="hud__subtitle">Press any arrow key or tap a control to restart</p>
               </div>`
             : ""
         }
       </div>
       <div class="hud__bottom">
         <div class="hud__hint">
-          Arrows steer <span class="hud__boost">/</span> up accelerates <span class="hud__boost">/</span> down brakes
+          Arrows or touch controls steer <span class="hud__boost">/</span> up accelerates <span class="hud__boost">/</span> down brakes
         </div>
       </div>
     `;

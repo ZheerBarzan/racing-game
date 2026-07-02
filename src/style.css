@@ -29,6 +29,7 @@ body,
 
 body {
   overflow: hidden;
+  overscroll-behavior: none;
 }
 
 .game-shell {
@@ -53,6 +54,8 @@ body {
     0 18px 40px var(--shadow);
   background: var(--road);
   image-rendering: pixelated;
+  touch-action: none;
+  user-select: none;
 }
 
 #game,
@@ -63,6 +66,7 @@ body {
   height: 100% !important;
   display: block;
   image-rendering: pixelated;
+  touch-action: none;
 }
 
 .hud {
@@ -158,6 +162,68 @@ body {
   color: var(--boost);
 }
 
+.touch-controls {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: none;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.touch-controls__cluster {
+  position: absolute;
+  bottom: 18px;
+  display: grid;
+  grid-template-columns: repeat(2, 56px);
+  gap: 10px;
+}
+
+.touch-controls__cluster--steer {
+  left: 18px;
+}
+
+.touch-controls__cluster--pedals {
+  right: 18px;
+}
+
+.touch-control {
+  pointer-events: auto;
+  display: grid;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  place-items: center;
+  border: 2px solid var(--panel-edge);
+  border-radius: 6px;
+  background: rgba(13, 20, 18, 0.72);
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.4);
+  color: var(--ink);
+  font: 700 26px/1 "Courier New", Courier, monospace;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-control:active {
+  transform: translate(2px, 2px);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+.touch-control:focus-visible {
+  outline: 3px solid var(--boost);
+  outline-offset: 3px;
+}
+
+@media (any-pointer: coarse) {
+  .touch-controls {
+    display: block;
+  }
+
+  .hud__bottom {
+    display: none;
+  }
+}
+
 @media (max-width: 520px) {
   .game-shell {
     padding: 8px;
@@ -178,5 +244,27 @@ body {
 
   .hud__stat {
     padding: 6px;
+  }
+}
+
+@media (max-width: 380px) and (any-pointer: coarse) {
+  .touch-controls__cluster {
+    bottom: 14px;
+    grid-template-columns: repeat(2, 50px);
+    gap: 8px;
+  }
+
+  .touch-controls__cluster--steer {
+    left: 12px;
+  }
+
+  .touch-controls__cluster--pedals {
+    right: 12px;
+  }
+
+  .touch-control {
+    width: 50px;
+    height: 50px;
+    font-size: 23px;
   }
 }
