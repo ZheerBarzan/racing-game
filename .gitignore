@@ -1,0 +1,5 @@
+node_modules/
+dist/
+.playwright-mcp/
+f1-racing-*.png
+*.log

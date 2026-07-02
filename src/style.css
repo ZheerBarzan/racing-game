@@ -1,0 +1,182 @@
+:root {
+  --ink: #f6f1d5;
+  --ink-muted: #b8c1a0;
+  --panel: rgba(13, 20, 18, 0.84);
+  --panel-edge: #d7b24d;
+  --road: #252a30;
+  --grass: #2e6b38;
+  --danger: #ff5d4f;
+  --boost: #77d8ff;
+  --shadow: rgba(0, 0, 0, 0.45);
+  font-family: "Courier New", Courier, monospace;
+  color: var(--ink);
+  background: #111816;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  min-width: 320px;
+  height: 100%;
+  min-height: 100%;
+  margin: 0;
+}
+
+body {
+  overflow: hidden;
+}
+
+.game-shell {
+  display: grid;
+  min-height: 100%;
+  place-items: center;
+  padding: 20px;
+  background:
+    linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(0deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px) 0 0 / 24px 24px,
+    radial-gradient(circle at 50% 18%, #284331 0, #16221e 48%, #0b100f 100%);
+}
+
+.game-frame {
+  position: relative;
+  width: min(100vw - 40px, 480px);
+  aspect-ratio: 3 / 4;
+  max-height: calc(100vh - 40px);
+  border: 4px solid #111;
+  box-shadow:
+    0 0 0 4px var(--panel-edge),
+    0 18px 40px var(--shadow);
+  background: var(--road);
+  image-rendering: pixelated;
+}
+
+#game,
+#game canvas {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.hud {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 8px;
+  padding: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  text-shadow: 2px 2px 0 #000;
+}
+
+.hud__top {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.hud__stat,
+.hud__hint,
+.hud__message {
+  border: 2px solid var(--panel-edge);
+  background: var(--panel);
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.38);
+}
+
+.hud__stat {
+  min-width: 0;
+  padding: 7px 8px;
+}
+
+.hud__label {
+  display: block;
+  color: var(--ink-muted);
+  font-size: clamp(9px, 2.4vw, 11px);
+  line-height: 1.1;
+}
+
+.hud__value {
+  display: block;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: clamp(13px, 4vw, 18px);
+  font-weight: 700;
+  line-height: 1.1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hud__center {
+  display: grid;
+  place-items: center;
+}
+
+.hud__message {
+  width: min(92%, 330px);
+  padding: 18px 16px;
+  text-align: center;
+}
+
+.hud__title {
+  margin: 0 0 8px;
+  color: var(--danger);
+  font-size: clamp(20px, 8vw, 38px);
+  line-height: 0.95;
+}
+
+.hud__subtitle {
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(11px, 3.2vw, 15px);
+  line-height: 1.35;
+}
+
+.hud__bottom {
+  display: flex;
+  justify-content: center;
+}
+
+.hud__hint {
+  max-width: 100%;
+  padding: 7px 10px;
+  color: var(--ink-muted);
+  font-size: clamp(9px, 2.6vw, 12px);
+  line-height: 1.2;
+  text-align: center;
+}
+
+.hud__boost {
+  color: var(--boost);
+}
+
+@media (max-width: 520px) {
+  .game-shell {
+    padding: 8px;
+  }
+
+  .game-frame {
+    width: min(100vw - 16px, 480px);
+    max-height: calc(100vh - 16px);
+  }
+
+  .hud {
+    padding: 7px;
+  }
+
+  .hud__top {
+    gap: 5px;
+  }
+
+  .hud__stat {
+    padding: 6px;
+  }
+}
